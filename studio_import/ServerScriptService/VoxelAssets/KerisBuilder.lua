@@ -444,6 +444,6 @@ return function(origin, style)
 
 	local held = makeTool(CFrame.new(), style, HELD_VOXEL, layers)
 	-- Offset the collar past the edge of the block-shaped R6 arm.
-	held.Grip = CFrame.new(0, -0.32, -0.20)
+	held.Grip = CFrame.new(0, -0.32, 0)
 	return display, preview, held
 end
