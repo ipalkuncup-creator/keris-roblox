@@ -8,7 +8,6 @@ local builders = {
 	require(modules.VoidKeris),
 	require(modules.DivineKeris),
 	require(modules.BloodKeris),
-	require(modules.AncientKeris),
 }
 local buildArena = require(modules.Arena)
 
