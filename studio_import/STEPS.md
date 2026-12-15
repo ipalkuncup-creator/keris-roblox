@@ -1,9 +1,11 @@
-# Cara memasang di Roblox Studio
+# Memasang sistem Keris R6
 
-1. Di panel **Explorer**, klik kanan **ServerScriptService**, pilih **Insert Object → Folder**, lalu beri nama `VoxelAssets`.
-2. Buka setiap file `.lua` di folder `ServerScriptService/VoxelAssets` pada paket ini. Di Roblox Studio, buat satu **ModuleScript** di dalam folder `VoxelAssets` untuk tiap file, total 10. Gunakan nama file tanpa `.lua`, misalnya `PaletteModule`. Ganti seluruh isi ModuleScript dengan isi file, lalu simpan.
-3. Buat **Script** langsung di **ServerScriptService** dan beri nama `BuildVoxelAssets`. Ganti seluruh isinya dengan isi file `BuildVoxelAssets.lua`, lalu simpan.
-4. Di **StarterPlayer → StarterPlayerScripts**, buat dua **LocalScript** bernama `KerisEffects` dan `KerisMovement`. Salin isi file `.lua` dengan nama yang sama ke masing-masing script, lalu simpan.
-5. Untuk place lokal, gunakan **Avatar → Character** untuk membuat rig blok R6. Pindahkan rig ke **StarterPlayer**, beri nama `StarterCharacter`, dan pastikan semua bagian tubuhnya tidak di-Anchor. Jika sudah ada `StarterCharacter` R6, lewati langkah ini.
-6. Setelah game tersimpan di Roblox, buka **Avatar → Settings → ⋯**, pilih **R6 Only**, lalu simpan pengaturan.
-7. Buka panel **Output**, lalu tekan **Play**. Periksa apakah karakter memakai R6, keenam keris muncul di hotbar dan apakah ada pesan kesalahan berwarna merah di Output.
+1. Masukkan `KerisPackMotion.lua` sebagai **ModuleScript** bernama `KerisPackMotion` di **ReplicatedStorage**. Masukkan juga `KerisCombatStyles.lua` sebagai **ModuleScript** bernama `KerisCombatStyles` di **ReplicatedStorage**.
+2. Di **ServerScriptService**, pasang `KerisFactory.lua` sebagai **ModuleScript** dan `KerisCombatServer.lua` sebagai **Script**. Gunakan nama file tanpa ekstensi. Jika memakai pembuat arena yang lama, ganti isi **BuildVoxelAssets** dengan file terbaru.
+3. Pasang `KerisCombatClient.lua` sebagai **LocalScript** di **StarterPlayer → StarterPlayerScripts**. Jika ada **KerisMovement** dan **KerisEffects** dari versi sebelumnya, ganti dengan file terbaru. Hapus Tool lama dari **StarterPack** dan folder pajangan lama **Workspace → KerisPreviews** jika masih ada.
+4. Untuk place lokal, gunakan rig R6 bernama **StarterCharacter** di **StarterPlayer**. Untuk pengalaman yang sudah tersimpan di Roblox, pilih **R6 Only** di **Avatar → Settings**.
+5. Tekan **Play**. Pilih salah satu dari tujuh keris dan dekati **Dummy Keris** di dekat spawn. Klik atau tekan **SERANG** untuk kombo 1 → 2 → 3. Tekan **JURUS** untuk gerakan spesial dengan jeda enam detik.
+
+Versi ini memakai kembali detail geometri keenam keris, dengan material SmoothPlastic, aura versi awal, dan efek tebasan singkat dari pack.
+
+Server membangun `ReplicatedStorage.KerisWeapons` dan dummy jika belum ada. Dummy muncul lagi dua detik setelah kalah. Data pose Ninja diadaptasi ke R6, dan Ancient Slash memakai pose dari `CoolerGuy.rbxm`. Tekstur efek dipilih dari pack yang disediakan.

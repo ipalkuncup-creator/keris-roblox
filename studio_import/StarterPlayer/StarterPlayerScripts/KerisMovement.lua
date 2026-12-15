@@ -1,4 +1,8 @@
 -- Type: LocalScript
+if game:GetService("ReplicatedStorage"):FindFirstChild("KerisCombatStyles") then
+	return
+end
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 

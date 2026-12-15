@@ -372,7 +372,7 @@ local function addEffects(handle, style, voxel)
 	handle:AddTag("KerisAura")
 end
 
-local function makeTool(origin, style, voxel, layers)
+local function makeTool(origin, style, voxel, layers, combat)
 	local tool = Instance.new("Tool")
 	tool.Name = style.name
 	tool.CanBeDropped = false
@@ -384,6 +384,7 @@ local function makeTool(origin, style, voxel, layers)
 	handle.Size = Vector3.new(3, 9, 3) * voxel
 	handle.CFrame = origin * CFrame.new(Vector3.new(9.5, 9.5, 3) * voxel)
 	handle.Transparency = 1
+	if combat then handle.Material = Enum.Material.SmoothPlastic end
 	handle.CanCollide = false
 	handle.CanTouch = false
 	handle.CanQuery = false
@@ -402,6 +403,7 @@ local function makeTool(origin, style, voxel, layers)
 		count += Builder.emit(layer.grid, model, origin * CFrame.new(0, 0, offset), voxel)
 		for _, part in model:GetChildren() do
 			part.Massless = true
+			if combat then part.Material = Enum.Material.SmoothPlastic end
 			local weld = Instance.new("WeldConstraint")
 			weld.Part0 = handle
 			weld.Part1 = part
@@ -414,7 +416,7 @@ local function makeTool(origin, style, voxel, layers)
 	return tool
 end
 
-return function(origin, style)
+return function(origin, style, heldOnly)
 	local layers = {
 		{name = "Blade", draw = blade},
 		{name = "Ganja", draw = guard},
@@ -424,6 +426,12 @@ return function(origin, style)
 		layer.grid = Builder.grid(WIDTH, HEIGHT, if layer.name == "Blade" then 5 else DEPTH)
 		layer.draw(layer.grid, style)
 		Builder.mirrorDepth(layer.grid)
+	end
+
+	if heldOnly then
+		local held = makeTool(CFrame.new(), style, HELD_VOXEL, layers, true)
+		held.Grip = CFrame.new(0, -0.32, 0)
+		return held
 	end
 
 	local display = Instance.new("Model")
