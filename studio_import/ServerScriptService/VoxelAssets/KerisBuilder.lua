@@ -1,7 +1,8 @@
 -- Type: ModuleScript
 local Builder = require(script.Parent.VoxelBuilder)
 
-local VOXEL = 0.06
+local DISPLAY_VOXEL = 0.06
+local HELD_VOXEL = 0.025
 local WIDTH, HEIGHT, DEPTH = 38, 72, 6
 local box = Builder.box
 
@@ -43,10 +44,8 @@ local function blade(grid, style)
 			pixel(grid, if style.core == "void" then style.accent else style.vein, x, y, 1)
 		end
 		if y <= 65 then
-			for _, z in {1, 3} do
-				box(grid, style.vein, math.max(center - half, math.min(center, previous)), y, z,
-					math.min(center + half, math.max(center, previous)), y, z)
-			end
+			box(grid, style.vein, math.max(center - half, math.min(center, previous)), y, 1,
+				math.min(center + half, math.max(center, previous)), y, 1)
 		end
 		previous = center
 	end
@@ -69,8 +68,6 @@ local function guard(grid, style)
 	} do
 		trace(grid, style.accent, 1, points)
 	end
-	box(grid, style.edge, 7, 18, 5, 11, 22, 5)
-	box(grid, style.metal, 8, 19, 5, 10, 21, 5)
 	for y = -3, 3 do
 		for x = -4, 4 do
 			local radius = x * x + y * y
@@ -92,6 +89,11 @@ local function guard(grid, style)
 				end
 			elseif style.core == "blood" and diamond <= 3 then
 				key = if diamond < 3 then style.gem else style.vein
+			elseif style.core == "crystal" and diamond <= 3 then
+				key = if diamond == 1 then style.metal else style.vein
+				if diamond == 0 then
+					key = style.gem
+				end
 			elseif diamond <= 3 then
 				key = if diamond < 2 then style.gem else style.vein
 			end
@@ -133,19 +135,8 @@ local function hilt(grid, style)
 	box(grid, style.vein, 8, 15, 0, 10, 15, 0)
 end
 
-local function scabbardSide(grid, style, front)
-	local z = if front then 0 else 5
-	if not front then
-		for index = 0, 2 do
-			local y = 9 + index * 14
-			local x = if index % 2 == 0 then 29 else 32
-			trace(grid, style.backCrack, z, {{x, y}, {31, y + 2}, {30, y + 4}, {32, y + 6}})
-			trace(grid, style.backCrack, z, {{30, y + 4}, {29, y + 5}})
-		end
-		trace(grid, style.backCrack, z, {{26, 58}, {27, 60}, {29, 60}})
-		return
-	end
-
+local function scabbardPanel(grid, style)
+	local z = 0
 	for y = 4, 53 do
 		local inset = if y >= 36 and y <= 47 then 1 else 0
 		local left, right = 29 - inset, 32 + inset
@@ -156,7 +147,35 @@ local function scabbardSide(grid, style, front)
 			box(grid, style.trim, left, y, z, right, y, z)
 		elseif y % 7 < 2 then
 			box(grid, style.vein, 30, y, z, 31, y, z)
+		elseif y % 7 < 5 then
+			pixel(grid, style.vein, 30 + (math.floor(y / 7) % 2), y, z)
 		end
+	end
+	-- A framed, double-sided seal above the vertical inlay.
+	for y = 37, 46 do
+		local inset = if y == 37 or y == 46 then 1 else 0
+		box(grid, style.trim, 27 + inset, y, z, 34 - inset, y, z)
+		if y > 37 and y < 46 then
+			box(grid, style.edge, 28 + inset, y, z, 33 - inset, y, z)
+		end
+	end
+	trace(grid, style.vein, z, {{30, 39}, {28, 41}, {30, 44}, {31, 44}, {33, 41}, {31, 39}, {30, 39}})
+	box(grid, style.gem, 30, 41, z, 31, 42, z)
+
+	if style.ornament == "vine" then
+		for _, x in {25, 35} do
+			box(grid, style.accent, x, 60, z, x + 1, 62, z)
+			pixel(grid, style.flora, x, 63, z)
+			pixel(grid, style.flora, x + 1, 59, z)
+		end
+		for y = 12, 44, 16 do
+			pixel(grid, style.flora, 28, y, z)
+			pixel(grid, style.accent, 28, y + 1, z)
+			pixel(grid, style.flora, 33, y + 4, z)
+		end
+	elseif style.ornament == "fissure" then
+		trace(grid, style.vein, z, {{26, 60}, {26, 59}, {27, 58}})
+		trace(grid, style.vein, z, {{35, 60}, {35, 59}, {34, 58}})
 	end
 	local ornament = if style.ornament == "wing" then {{24, 61}, {27, 60}, {28, 59}, {29, 57}, {27, 58}}
 		else {{24, 63}, {26, 62}, {27, 60}, {29, 59}, {29, 57}}
@@ -166,6 +185,15 @@ local function scabbardSide(grid, style, front)
 	end
 	trace(grid, style.trim, z, ornament)
 	trace(grid, style.trim, z, mirror)
+	for _, x in {26, 32} do
+		box(grid, style.trim, x, 56, z, x + 3, 56, z)
+		pixel(grid, style.trim, x, 57, z)
+		pixel(grid, style.trim, x + 3, 57, z)
+	end
+	for _, y in {5, 34, 48, 52} do
+		box(grid, style.trim, 28, y, z, 29, y, z)
+		box(grid, style.trim, 32, y, z, 33, y, z)
+	end
 end
 
 local function scabbard(grid, style)
@@ -173,20 +201,20 @@ local function scabbard(grid, style)
 		local half = if y < 2 then 2 elseif y < 32 then 3 elseif y < 51 then 4 else 5
 		local frontStone = if y < 7 then style.base else style.body
 		box(grid, frontStone, 31 - half, y, 0, 30 + half, y, 4)
-		box(grid, style.backStone, 31 - half, y, 5, 30 + half, y, 5)
 	end
 	for x = 24, 37 do
 		local rise = math.floor(math.abs(x - 30.5) / 2)
 		local top = 61 + rise
 		local bottom = 54 + math.max(0, rise - 1)
 		box(grid, style.body, x, bottom, 0, x, top, 4)
-		box(grid, style.backStone, x, bottom, 5, x, top, 5)
+		if style.core == "sun" then
+			box(grid, style.trim, x, top, 0, x, top, 4)
+		end
 		if x >= 27 and x <= 34 then
 			box(grid, nil, x, top, 2, x, top, 3)
 		end
 	end
-	scabbardSide(grid, style, true)
-	scabbardSide(grid, style, false)
+	scabbardPanel(grid, style)
 end
 
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -199,10 +227,6 @@ local effects = {
 	Divine = {name = "GoldSparkles", rgb = {255, 218, 127}, rate = 8, texture = SPARK, speed = 0.38, rise = 0.60, y = 21, size = 0.10},
 	Blood = {name = "FallingDrips", rgb = {226, 37, 55}, rate = 8, texture = SOFT, speed = 0.50, rise = -1.25, y = 20, size = 0.08},
 }
-
-local function effectPoint(x, y, z)
-	return Vector3.new(x - 9.5, y - 9.5, z - 3) * VOXEL
-end
 
 local function attachment(handle, name, position)
 	local point = Instance.new("Attachment")
@@ -219,7 +243,7 @@ local function luminousBeam(handle, name, color, a, b, width, transparency, curv
 	beam.Attachment0 = a
 	beam.Attachment1 = b
 	beam.Width0 = width
-	beam.Width1 = width
+	beam.Width1 = if name == "Flame" or name == "CrimsonFlare" then 0 else width
 	beam.FaceCamera = true
 	beam.LightEmission = 1
 	beam.LightInfluence = 0
@@ -230,91 +254,135 @@ local function luminousBeam(handle, name, color, a, b, width, transparency, curv
 	beam.Parent = handle
 end
 
-local function addEffects(handle, style)
+local function addEffects(handle, style, voxel)
 	local spec = effects[style.effect]
 	local color = Color3.fromRGB(table.unpack(spec.rgb))
-	local point = attachment(handle, spec.name, effectPoint(9.5, spec.y, -0.15))
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Name = spec.name
-	emitter.Texture = spec.texture
-	emitter.Color = ColorSequence.new(color)
-	emitter.Rate = spec.rate
-	emitter.Lifetime = NumberRange.new(1, 2)
-	emitter.Speed = NumberRange.new(spec.speed * 0.65, spec.speed)
-	emitter.Acceleration = Vector3.new(0, spec.rise, 0)
-	emitter.EmissionDirection = if spec.rise < 0 then Enum.NormalId.Bottom else Enum.NormalId.Top
-	emitter.SpreadAngle = Vector2.new(17, 17)
-	emitter.Rotation = if style.effect == "Blood" then NumberRange.new(0) else NumberRange.new(-180, 180)
-	emitter.RotSpeed = if style.effect == "Blood" then NumberRange.new(0) else NumberRange.new(-75, 75)
-	emitter.Orientation = if style.effect == "Blood" then Enum.ParticleOrientation.VelocityParallel else Enum.ParticleOrientation.FacingCamera
-	emitter.LightEmission = if style.effect == "Earth" then 0.12 else 0.7
-	emitter.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.1),
-		NumberSequenceKeypoint.new(0.65, 0.3),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	emitter.Size = NumberSequence.new(spec.size, spec.size * 0.35)
-	emitter.Parent = point
-
-	if spec.orbit then
-		point:SetAttribute("OrbitCenter", point.Position)
-		point:SetAttribute("OrbitSpeed", spec.orbit)
-		point:SetAttribute("OrbitRadius", if style.effect == "Void" then 0.17 else 0.13)
-		point:AddTag("KerisHiltOrbit")
+	local scale = voxel / DISPLAY_VOXEL
+	local function point(name, x, y, z)
+		return attachment(handle, name, Vector3.new(x - 9.5, y - 9.5, z - 3) * voxel)
 	end
 
-	if style.effect == "Wind" then
-		local start = attachment(handle, "EdgeStart", effectPoint(14.25, 25.5, 0.92))
-		local tip = attachment(handle, "EdgeTip", effectPoint(11.65, 37.5, 0.92))
-		luminousBeam(handle, "CyanEdgeGlow", color, start, tip, 0.025, 0.62, 0.13)
-		return 0
-	elseif style.effect == "Void" or style.effect == "Divine" then
-		local radius = if style.effect == "Void" then 3.6 else 3.9
-		local tint = if style.effect == "Void" then Color3.fromRGB(255, 108, 202) else color
-		local left = attachment(handle, "HaloLeft", effectPoint(9.5 - radius, 20.5, -0.11))
-		local right = attachment(handle, "HaloRight", effectPoint(9.5 + radius, 20.5, -0.11))
-		left.Axis = Vector3.yAxis
-		right.Axis = Vector3.yAxis
-		local curve = radius * VOXEL * 4 / 3
-		luminousBeam(handle, "HaloTop", tint, left, right, 0.024, 0.18, curve)
-		luminousBeam(handle, "HaloBottom", tint, left, right, 0.024, 0.18, -curve)
-		return 0
-	end
+	local core = point("KerisCore", 9.5, 20.5, 3)
+	local light = Instance.new("PointLight")
+	light.Name = "CoreLight"
+	light.Color = color
+	light.Brightness = 1.4
+	light.Range = 4.8 * scale
+	light.Shadows = false
+	light.Parent = core
 
-	local glow = Instance.new("Part")
-	glow.Name = if style.effect == "Lava" then "CollarGlow" else "CoreGlow"
-	glow.Material = Enum.Material.Neon
-	glow.Color = color
-	glow.Transparency = 0.22
-	glow.Size = Vector3.new(1.8, 0.9, 0.35) * VOXEL
-	glow.CFrame = handle.CFrame * CFrame.new(effectPoint(9.5, spec.y, -0.12))
-	glow.Massless = true
-	glow.CanCollide = false
-	glow.CanTouch = false
-	glow.CanQuery = false
-	glow.CastShadow = false
-	glow.Parent = handle
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = handle
-	weld.Part1 = glow
-	weld.Parent = glow
-	return 1
+	local tip = point("TrailTip", 11, 70, 3)
+	local base = point("TrailBase", 9.5, 26, 3)
+	local trail = Instance.new("Trail")
+	trail.Name = "ElementTrail"
+	trail.Attachment0 = tip
+	trail.Attachment1 = base
+	trail.Color = ColorSequence.new(color, color:Lerp(Color3.new(1, 1, 1), 0.45))
+	trail.Transparency = NumberSequence.new(0.58, 1)
+	trail.Lifetime = 0.18
+	trail.MinLength = 0.035
+	trail.LightEmission = 0.85
+	trail.Parent = handle
+
+	-- Each face has its own origin. Keep the combined emission under 15 per second.
+	for _, side in {-1, 1} do
+		local z = 3 + side * 3.5
+		local source = point(spec.name, 9.5, spec.y, z)
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Name = spec.name
+		emitter.Texture = spec.texture
+		emitter.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.25), color)
+		emitter.Rate = math.min(7, spec.rate * 0.75)
+		emitter.Lifetime = NumberRange.new(1, 2)
+		emitter.Speed = NumberRange.new(spec.speed * scale, spec.speed * 1.6 * scale)
+		emitter.Acceleration = Vector3.new(0, spec.rise * scale, 0)
+		emitter.EmissionDirection = if spec.rise < 0 then Enum.NormalId.Bottom else Enum.NormalId.Top
+		emitter.SpreadAngle = Vector2.new(27, 27)
+		emitter.LockedToPart = false
+		if style.effect == "Blood" then
+			emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
+			emitter.Squash = NumberSequence.new(-0.45)
+		else
+			emitter.Rotation = NumberRange.new(-180, 180)
+			emitter.RotSpeed = NumberRange.new(-90, 90)
+		end
+		emitter.LightEmission = if style.effect == "Earth" then 0.2 else 0.85
+		emitter.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.08),
+			NumberSequenceKeypoint.new(0.6, 0.22),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		emitter.Size = NumberSequence.new(spec.size * scale * 2.6, spec.size * scale * 0.6)
+		emitter.Parent = source
+
+		if spec.orbit then
+			source:SetAttribute("OrbitSpeed", spec.orbit)
+			source:SetAttribute("OrbitRadius", 7 * voxel)
+			source:SetAttribute("OrbitCenter", source.Position)
+			source.Position += Vector3.new(7 * voxel, 0, 0)
+		end
+
+		if style.effect == "Void" or style.effect == "Blood" or style.effect == "Lava" then
+			local last = point("ArcRoot", 9.5, 20.5, z)
+			local tint = if style.effect == "Void" then Color3.fromRGB(205, 134, 255) else color
+			for i, offset in {4, 1, 5, 2, 6, 1} do
+				local nextPoint = point("ArcNode", 9.5 + offset, 20.5 + i * 4, z)
+				luminousBeam(handle, "Fissure", tint, last, nextPoint, 0.38 * voxel, 0.25, 0)
+				last = nextPoint
+			end
+		end
+
+		local function arc(name, startX, startY, endX, endY, curve, tint, width, opacity)
+			local a = point(name .. "A", startX, startY, z)
+			local b = point(name .. "B", endX, endY, z)
+			if startY == endY then
+				a.Axis = Vector3.yAxis
+				b.Axis = Vector3.yAxis
+			end
+			luminousBeam(handle, name, tint, a, b, width * voxel, 1 - opacity, curve * voxel)
+		end
+
+		if style.effect == "Void" or style.effect == "Divine" then
+			local tint = if style.effect == "Void" then Color3.fromRGB(255, 103, 202) else color
+			for _, sign in {-1, 1} do
+				arc("Halo", 2.5, 20.5, 16.5, 20.5, sign * 9.33, tint, 0.62, 0.9)
+				if style.effect == "Void" then
+					arc("EventHorizon", -1, 20.5, 20, 20.5, sign * 3.2, tint, 0.38, 0.8)
+				else
+					arc("Corona", 0.5, 20.5, 18.5, 20.5, sign * 12, tint, 0.27, 0.55)
+				end
+			end
+		elseif style.effect == "Wind" then
+			arc("WindRibbon", 6, 21, 11, 59, 16, color, 0.95, 0.58)
+			arc("WindRibbon", 13, 24, 10, 67, -14, color, 0.55, 0.82)
+		else
+			for _, sign in {-1, 1} do
+				arc("CoreAura", 4.5, 20.5, 14.5, 20.5, sign * 6.7, color, 0.6, 0.68)
+				if style.effect == "Earth" then
+					arc("ElementWisp", 9.5 + sign * 4, 21, 10, 45, sign * 11, color, 0.58, 0.62)
+				elseif style.effect == "Lava" then
+					arc("Flame", 9.5 + sign * 4, 20, 9.5 + sign * 6, 36, sign * 5, color, 1.18, 0.58)
+				else
+					arc("CrimsonFlare", 9.5 + sign * 3, 22, 9.5 + sign * 10, 17, sign * 2, color, 0.86, 0.8)
+				end
+			end
+		end
+	end
+	handle:SetAttribute("KerisElement", style.effect)
+	handle:AddTag("KerisAura")
 end
 
-return function(origin, style)
-	local display = Instance.new("Model")
-	display.Name = style.name
-
+local function makeTool(origin, style, voxel, layers)
 	local tool = Instance.new("Tool")
 	tool.Name = style.name
 	tool.CanBeDropped = false
 	tool.RequiresHandle = true
-	tool.Parent = display
+	tool:SetAttribute("VoxelSize", voxel)
 
 	local handle = Instance.new("Part")
 	handle.Name = "Handle"
-	handle.Size = Vector3.new(3, 9, 3) * VOXEL
-	handle.CFrame = origin * CFrame.new(Vector3.new(9.5, 9.5, 3) * VOXEL)
+	handle.Size = Vector3.new(3, 9, 3) * voxel
+	handle.CFrame = origin * CFrame.new(Vector3.new(9.5, 9.5, 3) * voxel)
 	handle.Transparency = 1
 	handle.CanCollide = false
 	handle.CanTouch = false
@@ -324,35 +392,58 @@ return function(origin, style)
 	handle.RootPriority = 127
 	handle.Parent = tool
 	tool.PrimaryPart = handle
-	display.PrimaryPart = handle
 
-	local count = 1 + addEffects(handle, style)
-	for _, spec in {
-		{ parent = tool, name = "Blade", draw = blade },
-		{ parent = tool, name = "Ganja", draw = guard },
-		{ parent = tool, name = "Hilt", draw = hilt },
-		{ parent = display, name = "Warangka", draw = scabbard },
-	} do
+	local count = 1
+	for _, layer in layers do
 		local model = Instance.new("Model")
-		model.Name = spec.name
-		model.Parent = spec.parent
-		local grid = Builder.grid(WIDTH, HEIGHT, DEPTH)
-		spec.draw(grid, style)
-		count += Builder.emit(grid, model, origin, VOXEL)
-		if spec.parent == tool then
-			for _, part in model:GetChildren() do
-				part.Massless = true
-				local weld = Instance.new("WeldConstraint")
-				weld.Part0 = handle
-				weld.Part1 = part
-				weld.Parent = part
-				part.Anchored = false
-			end
+		model.Name = layer.name
+		model.Parent = tool
+		local offset = (DEPTH - layer.grid.depth) * voxel / 2
+		count += Builder.emit(layer.grid, model, origin * CFrame.new(0, 0, offset), voxel)
+		for _, part in model:GetChildren() do
+			part.Massless = true
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = handle
+			weld.Part1 = part
+			weld.Parent = part
+			part.Anchored = false
 		end
 	end
+	addEffects(handle, style, voxel)
+	tool:SetAttribute("PartCount", count)
+	return tool
+end
 
+return function(origin, style)
+	local layers = {
+		{name = "Blade", draw = blade},
+		{name = "Ganja", draw = guard},
+		{name = "Hilt", draw = hilt},
+	}
+	for _, layer in layers do
+		layer.grid = Builder.grid(WIDTH, HEIGHT, if layer.name == "Blade" then 5 else DEPTH)
+		layer.draw(layer.grid, style)
+		Builder.mirrorDepth(layer.grid)
+	end
+
+	local display = Instance.new("Model")
+	display.Name = style.name
+	local preview = makeTool(origin, style, DISPLAY_VOXEL, layers)
+	preview.Parent = display
+	display.PrimaryPart = preview.Handle
+	local sheath = Instance.new("Model")
+	sheath.Name = "Warangka"
+	sheath.Parent = display
+	local grid = Builder.grid(WIDTH, HEIGHT, DEPTH)
+	scabbard(grid, style)
+	Builder.mirrorDepth(grid)
+	local count = preview:GetAttribute("PartCount") + Builder.emit(grid, sheath, origin, DISPLAY_VOXEL)
 	assert(count < 1500, "Keris exceeds Part budget")
 	display:SetAttribute("PartCount", count)
-	display:SetAttribute("VoxelSize", VOXEL)
-	return display, tool
+	display:SetAttribute("VoxelSize", DISPLAY_VOXEL)
+
+	local held = makeTool(CFrame.new(), style, HELD_VOXEL, layers)
+	-- Offset the collar past the edge of the block-shaped R6 arm.
+	held.Grip = CFrame.new(0, -0.32, -0.20)
+	return display, preview, held
 end

@@ -8,12 +8,6 @@ local function swatch(r, g, b, material, transparency)
 end
 
 return {
-	lava_back_crack = swatch(48, 43, 45, Enum.Material.Slate),
-	wind_back_crack = swatch(163, 177, 179, Enum.Material.Concrete),
-	earth_back_crack = swatch(133, 110, 88, Enum.Material.Slate),
-	void_back_crack = swatch(29, 24, 46, Enum.Material.Concrete),
-	divine_back_crack = swatch(183, 174, 158, Enum.Material.Rock),
-	blood_back_crack = swatch(108, 103, 100, Enum.Material.Concrete),
 	volcanic_black = swatch(63, 53, 51, Enum.Material.Rock),
 	obsidian_grey = swatch(66, 60, 62, Enum.Material.Slate),
 	molten_red = swatch(174, 54, 37, Enum.Material.SmoothPlastic),

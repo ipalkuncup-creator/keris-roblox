@@ -24,6 +24,17 @@ function Builder.box(grid, key, x0, y0, z0, x1, y1, z1)
 	end
 end
 
+-- Mirror the decorated half before merging, including empty cells along the silhouette.
+function Builder.mirrorDepth(grid)
+	local stride = grid.width * grid.height
+	for z = 0, math.floor(grid.depth / 2) - 1 do
+		local opposite = grid.depth - 1 - z
+		for index = 0, stride - 1 do
+			grid.cells[opposite * stride + index] = grid.cells[z * stride + index]
+		end
+	end
+end
+
 function Builder.merge(grid)
 	local starts = {}
 	local remaining = table.clone(grid.cells)
